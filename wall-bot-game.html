@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wall Bot Sandbox</title>
+<meta name="claude:search" content="A small original idle game where a simple bot farms coins and upgrades a ring of walls. You can change the bot's strategy and speed and read its decisions.">
+<style>
+:root{color-scheme:light;--bg:#e8efe4;--fg:#1d2b22;--panel:#fff;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14201a;--fg:#e6efe8;--panel:#22332a}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14201a;--fg:#e6efe8;--panel:#22332a}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+main{max-width:420px;margin:auto;padding:16px}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:12px 0}
+#grid div{aspect-ratio:1;display:grid;place-items:center;border-radius:4px;color:#fff;font-weight:700}
+button,select{font:inherit;padding:8px 12px;margin:0 6px 6px 0;background:var(--panel);color:var(--fg);border:1px solid var(--fg);border-radius:6px}
+#log{background:var(--panel);padding:10px;border-radius:6px;min-height:7.5em;font-size:14px;white-space:pre-line}
+</style></head><body><main>
+<h1>Wall Bot Sandbox</h1>
+<p id="stats"></p>
+<div id="grid"></div>
+<button id="run">Start bot</button><button id="reset">Reset</button>
+<select id="mode" aria-label="Strategy"><option value="low">Upgrade lowest wall first</option><option value="high">Push highest wall first</option></select>
+<select id="speed" aria-label="Speed"><option value="500">Normal</option><option value="100">Fast</option></select>
+<div id="log" aria-live="polite"></div>
+</main><script>
+const $=id=>document.getElementById(id),MAX=5,colors=['#8a6d4b','#6f7f86','#c59a1e','#8e4bb5','#c2412f'];
+let walls,coins,turn,timer,log;
+function reset(){stop();walls=Array(24).fill(1);coins=0;turn=0;log=[];draw()}
+function stop(){clearInterval(timer);timer=null;$('run').textContent='Start bot'}
+function step(){
+  turn++;                                   // see
+  const open=walls.filter(l=>l<MAX);
+  if(!open.length){say('All walls maxed.');stop();return draw()}
+  const level=($('mode').value==='low'?Math.min:Math.max)(...open); // decide
+  const cost=level*100;
+  if(coins>=cost){coins-=cost;const i=walls.indexOf(level);walls[i]++;say(`Upgraded wall ${i+1} to level ${level+1}`)} // act
+  else{coins+=80;say(`Farmed 80 coins (needs ${cost})`)}
+  draw();
+}
+function say(t){log.unshift(`Turn ${turn}: ${t}`);log.length=Math.min(log.length,5)}
+function draw(){
+  $('stats').textContent=`Coins: ${coins}. Turns: ${turn}.`;
+  $('grid').innerHTML=walls.map(l=>`<div style="background:${colors[l-1]}">${l}</div>`).join('');
+  $('log').textContent=log.join('\n')||'Press Start bot to watch it decide.';
+}
+function start(){timer=setInterval(step,+$('speed').value);$('run').textContent='Pause bot'}
+$('run').onclick=()=>timer?stop():start();
+$('speed').onchange=()=>{if(timer){stop();start()}};
+$('reset').onclick=reset;
+reset();
+</script></body></html>
